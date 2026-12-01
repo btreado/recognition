@@ -1,6 +1,6 @@
 {
   "name": "MBI Safety Recognition",
-  "short_name": "MBI Safety",
+  "short_name": "MBI Safety Recognition",
   "description": "Recognize a Manafort Brothers employee for safe work.",
   "start_url": "./",
   "scope": "./",
