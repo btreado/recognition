@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MBI Safety Recognition</title>
+<meta name="theme-color" content="#1d3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MBI Safety">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #f6f7f8; font: 16px Arial, sans-serif; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #slow { display: none; position: fixed; left: 16px; right: 16px; bottom: 24px; text-align: center; }
+  #slow a { display: inline-block; padding: 14px 18px; border-radius: 10px; background: #1d3a5f; color: #fff; text-decoration: none; font-weight: bold; }
+</style>
+</head>
+<body>
+<!--
+  MBI Safety Recognition launcher. Gives the form a home-screen icon, an app name, full-screen display
+  and a short address. The form itself is the Apps Script web app below; nothing is stored here.
+  To point at a new deployment, change APP only. Precision / Transit: copy this folder and change co=.
+-->
+<iframe id="app" title="MBI Safety Recognition" allow="clipboard-write"></iframe>
+<div id="slow"><a id="open" href="#">Open the form</a></div>
+<script>
+  var APP = "https://script.google.com/macros/s/AKfycby4k7bQMPFxXXaq045_Q6RpzK25SNR325Cw5hi8ywX80USDpdaIywEd3GgHkGxbARfA/exec";
+  // Keep ?p=test (or any other parameter) from the launcher address; default company MB.
+  var q = new URLSearchParams(location.search);
+  if (!q.get("co")) q.set("co", "MB");
+  var src = APP + "?" + q.toString();
+  document.getElementById("app").src = src;
+  document.getElementById("open").href = src;
+  // If the form has not loaded in 12 seconds (blocked frame, bad signal), offer a direct link.
+  var loaded = false;
+  document.getElementById("app").onload = function () { loaded = true; };
+  setTimeout(function () { if (!loaded) document.getElementById("slow").style.display = "block"; }, 12000);
+</script>
+</body>
+</html>
