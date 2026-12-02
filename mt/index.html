@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MT Safety Recognition</title>
+<meta name="theme-color" content="#1d3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MT Safety Recognition">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../mt-apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../mt-icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #f6f7f8; font: 16px Arial, sans-serif; }
+  #wrap { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  iframe { flex: 1; width: 100%; border: 0; }
+  #slow { display: none; position: fixed; left: 16px; right: 16px; bottom: 24px; text-align: center; }
+  #slow a { display: inline-block; padding: 14px 18px; border-radius: 10px; background: #1d3a5f; color: #fff; text-decoration: none; font-weight: bold; }
+  /* Add-to-home-screen bar. Never shown when already opened from the icon. */
+  #hs { display: none; background: #E87511; color: #fff; padding: 10px 12px; align-items: center; gap: 10px; }
+  #hs img { width: 34px; height: 34px; border-radius: 8px; flex: none; }
+  #hs .t { flex: 1; font-size: 15px; line-height: 1.25; }
+  #hs button { font: inherit; font-weight: bold; border: 0; border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+  #hs .go { background: #fff; color: #1d3a5f; }
+  #hs .x { background: transparent; color: #fff; font-size: 22px; padding: 4px 8px; }
+  #steps { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 9; align-items: flex-end; justify-content: center; }
+  #steps .card { background: #fff; color: #18202b; width: 100%; max-width: 520px; border-radius: 16px 16px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
+  #steps h2 { margin: 0 0 8px; font-size: 20px; }
+  #steps ol { margin: 8px 0 12px 20px; padding: 0; line-height: 1.6; }
+  #steps .share { display: inline-block; border: 2px solid #1d3a5f; border-radius: 5px; width: 16px; height: 16px; vertical-align: -3px; position: relative; }
+  #steps .share:after { content: ""; position: absolute; left: 6px; top: -7px; width: 2px; height: 12px; background: #1d3a5f; }
+  #steps button { width: 100%; font: inherit; font-weight: bold; padding: 14px; border-radius: 10px; border: 0; background: #1d3a5f; color: #fff; }
+</style>
+</head>
+<body>
+<!--
+  MT Safety Recognition launcher. Gives the form a home-screen icon, an app name, full-screen display
+  and a short address. The form itself is the Apps Script web app below; nothing is stored here except the
+  "hide the add-to-home-screen bar" choice on that phone.
+  Manafort Transit copy of the root launcher (2026-12-02). To point at a new deployment, change APP only.
+-->
+<div id="wrap">
+  <div id="hs">
+    <img src="../mt-icon-192.png" alt="">
+    <div class="t"><b>Save this to your home screen</b><br>One tap next time.</div>
+    <button class="go" id="hsgo">Add</button>
+    <button class="x" id="hsx" aria-label="Hide">&times;</button>
+  </div>
+  <iframe id="app" title="MT Safety Recognition" allow="clipboard-write"></iframe>
+</div>
+<div id="steps"><div class="card" id="stepscard"></div></div>
+<div id="slow"><a id="open" href="#">Open the form</a></div>
+<script>
+  var APP = "https://script.google.com/macros/s/AKfycby4k7bQMPFxXXaq045_Q6RpzK25SNR325Cw5hi8ywX80USDpdaIywEd3GgHkGxbARfA/exec";
+  // Keep ?p=test (or any other parameter) from the launcher address; default company MB.
+  var q = new URLSearchParams(location.search);
+  q.set("co", "MT");
+  var src = APP + "?" + q.toString();
+  document.getElementById("app").src = src;
+  document.getElementById("open").href = src;
+  var loaded = false;
+  document.getElementById("app").onload = function () { loaded = true; };
+  setTimeout(function () { if (!loaded) document.getElementById("slow").style.display = "block"; }, 12000);
+
+  // ---- Add to home screen ----
+  var KEY = "mt-recog-hs-hidden";
+  var ua = navigator.userAgent || "";
+  var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var android = /Android/i.test(ua);
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  var hidden = false; try { hidden = localStorage.getItem(KEY) === "1"; } catch (e) {}
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
+  window.addEventListener("appinstalled", function () { hide(true); });
+  function hide(forever) {
+    document.getElementById("hs").style.display = "none";
+    if (forever) { try { localStorage.setItem(KEY, "1"); } catch (e) {} }
+  }
+  function steps() {
+    var inSafari = ios && !/CriOS|FxiOS|EdgiOS/i.test(ua);
+    var html = ios
+      ? "<h2>Add to your home screen</h2><ol>" +
+        (inSafari ? "" : "<li>If you don't see Share at the bottom, open this page in <b>Safari</b> (or tap the Share button in Chrome's address bar).</li>") +
+        "<li>Tap the <b>Share</b> button <span class='share'></span> at the bottom of the screen.</li>" +
+        "<li>Scroll down and tap <b>Add to Home Screen</b>.</li>" +
+        "<li>Tap <b>Add</b>. The Manafort Transit icon (MT Safety Recognition) appears on your home screen.</li></ol>"
+      : android
+      ? "<h2>Add to your home screen</h2><ol>" +
+        "<li>Tap the <b>menu</b> (three dots, top right) in Chrome.</li>" +
+        "<li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li>" +
+        "<li>Tap <b>Install</b> or <b>Add</b>. The Manafort Transit icon (MT Safety Recognition) appears on your home screen.</li></ol>"
+      : "<h2>Add to your home screen</h2><ol><li><b>iPhone:</b> Safari, Share button, Add to Home Screen.</li>" +
+        "<li><b>Android:</b> Chrome, menu (three dots), Add to Home screen.</li></ol>";
+    document.getElementById("stepscard").innerHTML = html + "<button id='ok'>Got it</button>";
+    document.getElementById("steps").style.display = "flex";
+    document.getElementById("ok").onclick = function () { document.getElementById("steps").style.display = "none"; };
+  }
+  document.getElementById("hsgo").onclick = function () {
+    if (deferred) {
+      deferred.prompt();
+      deferred.userChoice.then(function (c) { if (c && c.outcome === "accepted") hide(true); deferred = null; });
+    } else steps();
+  };
+  document.getElementById("hsx").onclick = function () { hide(true); };
+  if (!standalone && !hidden && (ios || android)) document.getElementById("hs").style.display = "flex";
+
+  // A minimal service worker lets Android Chrome offer its own "Install app" prompt.
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+</script>
+</body>
+</html>
